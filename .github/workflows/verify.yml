@@ -11,8 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --check app/public/doctor.js
+      - run: bash -n docs/production.sh
+      - run: docker compose config --quiet
       - run: docker compose up --build -d
       - run: curl --retry 10 --retry-connrefused --fail -sS http://127.0.0.1:8080/ | grep 'Query workspace'
+      - name: Check local assets and CSRF enforcement
+        run: |
+          curl -fsS http://127.0.0.1:8080/doctor.js | cmp - app/public/doctor.js
+          curl -fsS http://127.0.0.1:8080/doctor.css | cmp - app/public/doctor.css
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Accept: application/json' -X POST http://127.0.0.1:8080/analyze)" = 419
       - run: docker compose exec -T php sh /start.sh vendor/bin/phpunit
       - run: docker compose exec -T php composer validate --no-check-publish
       - run: docker compose exec -T php composer audit --locked

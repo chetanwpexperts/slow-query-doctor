@@ -52,6 +52,8 @@ return [
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#send_default_pii
     'send_default_pii' => false,
+    'before_send' => [App\Services\SqlDoctor\TelemetryPrivacy::class, 'scrub'],
+    'before_send_transaction' => [App\Services\SqlDoctor\TelemetryPrivacy::class, 'scrub'],
 
     // Configures which data is collected automatically, `null` keeps collecting data based on `send_default_pii`
     'data_collection' => [

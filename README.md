@@ -4,12 +4,14 @@
 
 Paste a supported SELECT and inspect the optimizer's plan before asking Gemini for an explanation. The plan, rule findings and sample index comparison work without API keys. With tracing enabled, Sentry can show the agent invocation, model calls and diagnostic tools.
 
+[Quick start](#run-the-standalone-demo) · [Architecture](#how-it-works) · [Competition demo](docs/DEMO.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP.md)
+
 ## Run the standalone demo
 
 Use Git and Docker with Compose v2 and Linux containers. Run these commands from a terminal on macOS, Windows with Docker Desktop, or Linux. The first start needs internet access for images and Composer packages.
 
 ```sh
-git clone --branch development/release-v1 https://github.com/chetanwpexperts/slow-query-doctor.git
+git clone --branch main https://github.com/chetanwpexperts/slow-query-doctor.git
 cd slow-query-doctor
 docker compose -f compose.demo.yaml up --build -d
 ```
@@ -55,11 +57,37 @@ Set optional variables in your shell or in an ignored `.env` at the repository r
 | `SENTRY_LARAVEL_DSN` | empty | Send telemetry to your Sentry project |
 | `SENTRY_TRACES_SAMPLE_RATE` | 0 | Set to 1 for a short local tracing session, then reduce or disable |
 
-For a tracing walkthrough, set both credentials and a positive sampling rate. Submit the sample with Gemini selected. Open the POST /analyze transaction in Sentry and inspect `gen_ai.invoke_agent`, chat and tool spans. Tool selection and call counts depend on the model. If there is no trace, check the sampling rate, DSN and outbound connectivity. If Gemini is unavailable or capacity is exhausted, the dashboard retains deterministic results.
+### Trace a request in Sentry
+
+1. Set the Gemini key, Sentry DSN and a positive trace sampling rate. Repeat the demo up command to recreate PHP with these values.
+2. Submit the synthetic sample with Gemini selected. Confirm that a generated report appeared. A fallback still shows the MySQL evidence.
+3. In Sentry Traces, find the recent POST /analyze request. Expand `gen_ai.invoke_agent`, `gen_ai.chat` and any `gen_ai.execute_tool` spans. Tool choices and token data vary by model.
+4. Check for sensitive content before sharing. If no trace appears, check the project, time window, sampling rate and outbound access. See the [three-minute demonstration](docs/DEMO.md).
+
+### Local PHP development
 
 For local PHP development use PHP 8.3 with PDO MySQL, mbstring, intl, curl, XML and ZIP, plus Composer 2. In `app/`, copy `.env.example` to `.env`, run `composer install` and `php artisan key:generate`. Point `DOCTOR_DB_HOST`, `DOCTOR_DB_PORT`, `DOCTOR_DB_USERNAME` and `DOCTOR_DB_PASSWORD` at a separately provisioned disposable MySQL 8 instance with the same schema and SELECT grants as the demo. Leave `DB_SOCKET` empty for TCP. The database name is fixed to `sqldoctor`. Start with `php artisan serve`. The Docker demo keeps MySQL internal.
 
 ## How it works
+
+```mermaid
+flowchart TD
+    UI[Blade workspace] -->|Fetch + CSRF| Gate[Controller and SQL validator]
+    Gate --> Base[Deterministic analysis]
+    Base --> Inspector[QueryInspector and IndexComparison]
+    Inspector -->|EXPLAIN and metadata| DB[(MySQL reader)]
+    Base --> Rules[SqlRules]
+    Base --> Report[Blade report]
+    Base -->|Opt-in and quota available| Agent[Laravel AI agent with Gemini]
+    Agent --> Tools[GetSchema · RunExplain · AskRules · SuggestFix]
+    Tools --> Inspector
+    Tools --> Rules
+    Agent -->|Filtered Markdown| Report
+    Agent -.->|Optional agent and tool spans| Sentry[Sentry]
+    Report -->|JSON with rendered HTML| UI
+```
+
+The [extension guide](CONTRIBUTING.md) maps database inspection, AI configuration, diagnostic rules and tool registration to the current classes. V1 ships only the MySQL and Gemini paths.
 
 | Component | Responsibility |
 | --- | --- |
@@ -95,3 +123,9 @@ docker compose -f compose.demo.yaml exec php composer audit --locked
 Append `--filter ReleaseTest` for the V1 regressions. The test wrapper loads the generated reader password and disables external credentials. For local PHP use `vendor/bin/phpunit` in `app/` with the same disposable fixture. Tests use the named doctor connection even when the default test connection is SQLite. CI builds the demo, checks the homepage, runs PHPUnit and audits Composer dependencies.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for extension points and [ROADMAP.md](ROADMAP.md) for planned work.
+
+## Production compatibility
+
+The demo uses internal MySQL TCP, generated credentials, writable Docker volumes and local HTTP. The existing production stack serves `app/public` directly through Nginx on `127.0.0.1:8105`, uses TLS termination upstream, secure cookies and a read-only application mount with writable storage and bootstrap cache. Keep the production socket at `/tmp/mysql.sock` in PHP, the existing reader credentials and the host TLS proxy. Never copy the demo environment over production.
+
+The [operator script](docs/production.sh) is for a clean, existing Git checkout at `/cdata/sqldoctor` after merge. It requires installed dependencies, the existing running containers, Bash, curl with retry-all-errors support and an unchanged schema and stack. Review it before use. It verifies row counts and the invisible index before and after, uses a detached checkout, clears only config and compiled views, and restarts only project PHP. It never seeds or migrates. The previous commit is recorded in Git metadata. A failed smoke check requires operator review and manual rollback. The demo commands above are for local use only.

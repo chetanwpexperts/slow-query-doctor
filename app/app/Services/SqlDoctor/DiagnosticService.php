@@ -33,6 +33,12 @@ final class DiagnosticService
         try {
             $report = app(AiDiagnostic::class)->analyze($sql);
 
+            if (trim($report) === '' || !mb_check_encoding($report, 'UTF-8')) {
+                $result['fallback_reason'] = 'invalid_report';
+
+                return $result;
+            }
+
             $result['mode'] = 'ai_assisted';
             $result['ai_generated'] = true;
             $result['ai_report'] = $report;

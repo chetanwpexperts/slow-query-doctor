@@ -33,7 +33,7 @@
         @foreach($plan as $row)
             @php($row = (array) $row)
             <details>
-                <summary>{{ $label }} · {{ $row['table'] ?? 'No table' }} · {{ $row['type'] ?? '—' }} · {{ $row['rows'] ?? 'Unknown' }} estimated rows</summary>
+                <summary>{{ $label }} · {{ $row['table'] ?? 'No table' }} · {{ $row['type'] ?? '—' }} · {{ isset($row['rows']) ? number_format($row['rows']) : 'Unknown' }} estimated rows</summary>
                 <dl>@foreach($row as $field => $value)<dt>{{ $field }}</dt><dd>{{ $value ?? '—' }}</dd>@endforeach</dl>
             </details>
         @endforeach
@@ -47,7 +47,7 @@
 </div>
 @if($result['ai_generated'])
     <article class="card report"><h2>Gemini report</h2><p>Review generated suggestions before use.</p>
-        <div class="markdown">{!! \App\Services\SqlDoctor\ReportMarkdown::render($result['ai_report']) !!}</div>
+        <div class="markdown">{!! $result['ai_html'] !!}</div>
     </article>
 @elseif($result['fallback_reason'] !== 'ai_disabled')
     <p role="status">{{ match ($result['fallback_reason']) {

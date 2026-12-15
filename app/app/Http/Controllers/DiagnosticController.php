@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\SqlDoctor\AiQuota;
+use App\Services\SqlDoctor\ReportMarkdown;
 use App\Services\SqlDoctor\QueryValidator;
 use App\Services\SqlDoctor\DiagnosticService;
 use Illuminate\Http\Request;
@@ -52,6 +53,19 @@ final class DiagnosticController extends Controller
                 }
             } else {
                 $result = $service->analyze($sql, false);
+            }
+
+            if ($result['ai_generated']) {
+                // A malformed provider response must never hide MySQL evidence.
+                try {
+                    $result['ai_html'] = ReportMarkdown::render($result['ai_report']);
+                } catch (Throwable) {
+                    $result['ai_html'] = '';
+                }
+                if (trim(strip_tags($result['ai_html'])) === '') {
+                    $result['ai_generated'] = false;
+                    $result['fallback_reason'] = 'invalid_report';
+                }
             }
 
             $result['duration_ms'] = round(
