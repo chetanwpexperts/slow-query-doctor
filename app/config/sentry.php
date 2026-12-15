@@ -66,8 +66,8 @@ return [
         'http_bodies' => [],
         'url_query_params' => ['mode' => 'off'],
         'gen_ai' => [
-            'inputs' => false,
-            'outputs' => false,
+            'inputs' => env('SENTRY_CAPTURE_AI_CONTENT', false),
+            'outputs' => env('SENTRY_CAPTURE_AI_CONTENT', false),
         ],
         'database_query_data' => false,
         'queues' => false,

@@ -31,7 +31,11 @@ final class DiagnosticService
         }
 
         try {
-            $report = app(AiDiagnostic::class)->analyze($sql);
+            $diagnostic = app(AiDiagnostic::class);
+
+            $report = config('sqldoctor.agent_mode') === 'v2'
+                ? $diagnostic->analyze($sql, $result)
+                : $diagnostic->analyze($sql);
 
             if (trim($report) === '' || !mb_check_encoding($report, 'UTF-8')) {
                 $result['fallback_reason'] = 'invalid_report';

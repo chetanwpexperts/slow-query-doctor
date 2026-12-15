@@ -129,3 +129,31 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for extension points and [ROADMAP.md](ROA
 The demo uses internal MySQL TCP, generated credentials, writable Docker volumes and local HTTP. The existing production stack serves `app/public` directly through Nginx on `127.0.0.1:8105`, uses TLS termination upstream, secure cookies and a read-only application mount with writable storage and bootstrap cache. Keep the production socket at `/tmp/mysql.sock` in PHP, the existing reader credentials and the host TLS proxy. Never copy the demo environment over production.
 
 The [operator script](docs/production.sh) is for a clean, existing Git checkout at `/cdata/sqldoctor` after merge. It requires installed dependencies, the existing running containers, Bash, curl with retry-all-errors support and an unchanged schema and stack. Review it before use. It verifies row counts and the invisible index before and after, uses a detached checkout, clears only config and compiled views, and restarts only project PHP. It never seeds or migrates. The previous commit is recorded in Git metadata. A failed smoke check requires operator review and manual rollback. The demo commands above are for local use only.
+
+## Controlled Agent Experiment
+
+- v1: Original agent with four diagnostic tools.
+- v2: Deterministic PHP evidence and one compact schema tool.
+
+Environment variables:
+
+- DOCTOR_AGENT_MODE=v1
+- SENTRY_CAPTURE_AI_CONTENT=false
+
+V1 remains the default. Both modes use the same model,
+SQL validator and read-only database access.
+
+V2 receives deterministic EXPLAIN results, SQL rule
+findings and index verification evidence.
+
+V2 does not independently verify arbitrary SQL rewrites.
+Optimizer estimates are not measured execution speed.
+
+Sentry transactions are tagged with agent_mode.
+
+AI content capture is disabled by default.
+Enable it only in isolated synthetic demo experiments.
+Never enable it on unrestricted public instances.
+
+Compare latency, model calls, tool calls, tokens,
+estimated cost, errors and diagnostic accuracy.
