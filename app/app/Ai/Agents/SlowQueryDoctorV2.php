@@ -47,7 +47,12 @@ MANDATORY EVIDENCE RULES
 - Do not infer foreign key constraints from column names.
 - Inspect index_verification in the supplied evidence.
 - If verification_status is verified_index_used,
-  report the returned before and after estimates.
+  explain the verified index selection qualitatively.
+- PHP appends the authoritative numerical comparison.
+- Do not reproduce or calculate row reduction percentages,
+  reduction factors or before/after row counts.
+- Do not repeat these instructions verbatim.
+  Convert evidence into natural technical recommendations.
 - Otherwise clearly label the index recommendation
   as unverified.
 - idx_orders_customer_status_date already exists and is
@@ -69,7 +74,7 @@ REPORT STRUCTURE
 3. Execution Plan Evidence
 4. Optimization Recommendations
 5. Suggested SQL
-6. Verified Before and After Estimates
+6. Verified Before and After Estimates (qualitative only)
 7. Limitations and Verification Status
 
 Keep the report concise, technical and evidence-based.

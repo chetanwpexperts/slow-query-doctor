@@ -45,7 +45,10 @@ final class DiagnosticService
 
             $result['mode'] = 'ai_assisted';
             $result['ai_generated'] = true;
-            $result['ai_report'] = $report;
+            $result['ai_report'] =
+                config('sqldoctor.agent_mode') === 'v2'
+                    ? VerifiedReport::append($report, $result)
+                    : $report;
 
         } catch (ProviderOverloadedException $e) {
             $result['fallback_reason'] = 'provider_overloaded';
