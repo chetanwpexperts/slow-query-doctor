@@ -55,23 +55,24 @@ final class DiagnosticService
                     ? VerifiedReport::append($report, $result)
                     : $report;
 
-        } catch (ProviderOverloadedException $e) {
-            $result['fallback_reason'] = 'provider_overloaded';
+        } catch (\Throwable $e) {
+            $reason = match (true) {
+                $e instanceof ProviderOverloadedException => 'provider_overloaded',
+                $e instanceof ProviderConnectionException,
+                $e instanceof ConnectionException => 'provider_connection_failed',
+                $e instanceof RateLimitedException => 'provider_rate_limited',
+                $e instanceof InsufficientCreditsException => 'provider_credits_exhausted',
+                $e instanceof InvalidApiKeyException => 'provider_configuration_error',
+                default => 'ai_unavailable',
+            };
+            $result['fallback_reason'] = $reason;
 
-        } catch (ProviderConnectionException|ConnectionException $e) {
-            $result['fallback_reason'] = 'provider_connection_failed';
-
-        } catch (RateLimitedException $e) {
-            $result['fallback_reason'] = 'provider_rate_limited';
-
-        } catch (InsufficientCreditsException $e) {
-            $result['fallback_reason'] = 'provider_credits_exhausted';
-
-        } catch (InvalidApiKeyException $e) {
-            $result['fallback_reason'] = 'provider_configuration_error';
-        } catch (\Throwable) {
-            // Keep the independent plan available even for unexpected SDK failures.
-            $result['fallback_reason'] = 'ai_unavailable';
+            try {
+                \Sentry\configureScope(fn ($scope) => $scope->setTag('fallback_reason', $reason));
+                \Sentry\captureException($e);
+            } catch (\Throwable) {
+                // Telemetry must never interrupt deterministic recovery.
+            }
         }
 
         return DiagnosticTelemetry::record($result);

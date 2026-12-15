@@ -11,6 +11,11 @@ use Laravel\Ai\Exceptions\InsufficientCreditsException;
 use Laravel\Ai\Exceptions\InvalidApiKeyException;
 use Illuminate\Http\Client\ConnectionException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Sentry\ClientInterface;
+use Sentry\Event;
+use Sentry\SentrySdk;
+use Sentry\State\Hub;
+use Sentry\State\Scope;
 use Tests\TestCase;
 
 final class AiFailoverTest extends TestCase
@@ -70,6 +75,33 @@ final class AiFailoverTest extends TestCase
             [InsufficientCreditsException::class, 'provider_credits_exhausted'],
             [InvalidApiKeyException::class, 'provider_configuration_error'],
         ];
+    }
+
+    public function test_sentry_captures_the_provider_exception_with_its_fallback_reason(): void
+    {
+        $failure = new ProviderOverloadedException('Simulated overload');
+        $this->mock(AiDiagnostic::class)->shouldReceive('analyze')->once()->andThrow($failure);
+
+        $captured = [];
+        $client = $this->createMock(ClientInterface::class);
+        $client->expects($this->once())->method('captureException')
+            ->willReturnCallback(function ($exception, Scope $scope) use (&$captured) {
+                $captured = [$exception, clone $scope];
+                return null;
+            });
+
+        $previous = SentrySdk::getCurrentHub();
+        SentrySdk::setCurrentHub(new Hub($client));
+        try {
+            $result = app(DiagnosticService::class)->analyze(self::SQL, true);
+        } finally {
+            SentrySdk::setCurrentHub($previous);
+        }
+
+        $this->assertSame($failure, $captured[0]);
+        $event = $captured[1]->applyToEvent(Event::createEvent());
+        $this->assertSame('provider_overloaded', $event->getTags()['fallback_reason']);
+        $this->assertSame('deterministic', $result['mode']);
     }
 
     public function test_successful_ai_response(): void
