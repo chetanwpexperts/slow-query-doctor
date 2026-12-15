@@ -31,7 +31,11 @@ final class DiagnosticService
         }
 
         try {
-            $report = app(AiDiagnostic::class)->analyze($sql);
+            $diagnostic = app(AiDiagnostic::class);
+
+            $report = config('sqldoctor.agent_mode') === 'v2'
+                ? $diagnostic->analyze($sql, $result)
+                : $diagnostic->analyze($sql);
 
             if (trim($report) === '' || !mb_check_encoding($report, 'UTF-8')) {
                 $result['fallback_reason'] = 'invalid_report';
@@ -39,9 +43,17 @@ final class DiagnosticService
                 return $result;
             }
 
+            if (!AiReportSafety::accepts($report)) {
+                $result['fallback_reason'] = 'unsafe_ai_report';
+                return $result;
+            }
+
             $result['mode'] = 'ai_assisted';
             $result['ai_generated'] = true;
-            $result['ai_report'] = $report;
+            $result['ai_report'] =
+                config('sqldoctor.agent_mode') === 'v2'
+                    ? VerifiedReport::append($report, $result)
+                    : $report;
 
         } catch (ProviderOverloadedException $e) {
             $result['fallback_reason'] = 'provider_overloaded';

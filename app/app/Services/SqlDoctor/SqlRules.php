@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\SqlDoctor;
 
+// SQL002 is retained for direct rule evaluation.
+// Function predicates are blocked by QueryValidator.
 final class SqlRules
 {
     public function evaluate(

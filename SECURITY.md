@@ -10,3 +10,21 @@ Use V1 on a private development machine with synthetic data. There is no user au
 ## Reporting a vulnerability
 
 Use the repository Security tab to report privately if available. Otherwise contact the maintainer privately through their GitHub profile. Include the affected commit, impact and minimal synthetic reproduction steps. Omit secrets and customer data. Please avoid posting exploit details in public issues while a fix is being prepared.
+
+## Experimental AI Telemetry Capture
+
+SENTRY_CAPTURE_AI_CONTENT defaults to false.
+
+Enabling it permits collection of AI input messages,
+output messages, tool arguments and tool results.
+
+Use only in isolated experiments with synthetic data.
+
+Never enable for confidential SQL, customer data,
+production workloads or unrestricted public submissions.
+
+Existing request, user, exception and system-instruction
+redaction remains enabled.
+
+Disabling capture does not delete previously transmitted
+telemetry.
