@@ -29,26 +29,13 @@ final class SuggestFix implements Tool
             $comparison = app(QueryInspector::class)
                 ->compare($original, $rewritten);
 
-            $normalize = static fn (string $sql): string =>
-                preg_replace('/\s+/', ' ', trim($sql));
-
-            $demoQuery = "SELECT * FROM orders WHERE customer_id = 100 "
-                . "AND status = 'completed' ORDER BY order_date DESC";
-
             $result = [
                 'rewrite_comparison' => $comparison,
                 'semantic_equivalence_proven' => false,
-                'index_verification' => [
-                    'status' => 'not_verified',
-                ],
+                'index_verification' => app(IndexComparison::class)->forQuery($original),
                 'actual_execution_time_measured' => false,
                 'database_modified' => false,
             ];
-
-            if ($normalize($original) === $normalize($demoQuery)) {
-                $result['index_verification'] =
-                    app(IndexComparison::class)->compare();
-            }
 
             return json_encode(
                 $result,

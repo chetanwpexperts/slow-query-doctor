@@ -1,0 +1,20 @@
+name: Verify V1
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: compose.demo.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check app/public/doctor.js
+      - run: docker compose up --build -d
+      - run: curl --retry 10 --retry-connrefused --fail -sS http://127.0.0.1:8080/ | grep 'Query workspace'
+      - run: docker compose exec -T php sh /start.sh vendor/bin/phpunit
+      - run: docker compose exec -T php composer validate --no-check-publish
+      - run: docker compose exec -T php composer audit --locked
+      - if: always()
+        run: docker compose down -v

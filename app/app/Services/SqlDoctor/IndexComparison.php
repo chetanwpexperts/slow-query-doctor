@@ -7,14 +7,29 @@ use RuntimeException;
 
 final class IndexComparison
 {
-    public function compare(): array
-    {
-        $db = DB::connection('doctor');
+    public const DEMO = "SELECT * FROM orders WHERE customer_id = 100 "
+        . "AND status = 'completed' ORDER BY order_date DESC";
 
-        $sql = "SELECT * FROM orders
-                WHERE customer_id = 100
-                AND status = 'completed'
-                ORDER BY order_date DESC";
+    public function forQuery(string $sql): array
+    {
+        $sql = app(QueryValidator::class)->validate($sql);
+        // Compare syntax case-insensitively while keeping quoted values exact.
+        $canonical = static fn (string $query) => preg_replace_callback(
+            "/'[^']*'(*SKIP)(*F)|[^']+/",
+            static fn ($part) => strtolower(str_replace([' =', '= '], '=', $part[0])),
+            $query
+        );
+        if ($canonical($sql) !== $canonical(self::DEMO)) {
+            return ['verification_status' => 'not_verified'];
+        }
+
+        return $this->compare($sql);
+    }
+
+    public function compare(string $sql = self::DEMO): array
+    {
+        $sql = app(QueryValidator::class)->validate($sql);
+        $db = DB::connection('doctor');
 
         $original = $db->selectOne(
             'SELECT @@SESSION.optimizer_switch AS settings'
@@ -54,7 +69,8 @@ final class IndexComparison
         return [
             'measurement_type' => 'optimizer_estimate',
             'verification_status' =>
-                ($after[0]->key ?? null)
+                ($before[0]->key ?? null) !== 'idx_orders_customer_status_date'
+                && ($after[0]->key ?? null)
                     === 'idx_orders_customer_status_date'
                     ? 'verified_index_used'
                     : 'candidate_index_not_used',

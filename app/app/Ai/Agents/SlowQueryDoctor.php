@@ -50,6 +50,10 @@ MANDATORY EVIDENCE RULES
   report the returned before and after estimates.
 - Otherwise clearly label the index recommendation
   as unverified.
+- idx_orders_customer_status_date already exists and is invisible
+  in the sample schema. Never recommend creating a duplicate.
+  Explain the session-only comparison and review visibility
+  with the DBA against representative workloads before any change.
 - Keep rewrite comparison and index comparison separate.
 - Never claim a database change was applied.
 - Report tool errors and unavailable evidence accurately.

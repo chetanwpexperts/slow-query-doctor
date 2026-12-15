@@ -24,6 +24,10 @@ final class DiagnosticController extends Controller
         ]);
 
         if ($validator->fails()) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $validator->errors()->first()], 422);
+            }
+
             return redirect()->route('doctor.index')
                 ->withErrors($validator);
         }
@@ -54,16 +58,29 @@ final class DiagnosticController extends Controller
                 (microtime(true) - $start) * 1000, 2
             );
 
+            if ($request->expectsJson()) {
+                return response()->json(['html' => view('report', compact('result'))->render()]);
+            }
+
             return view('doctor', [
                 'result' => $result,
-                'sql' => $sql,
+                'sql' => $request->input('sql'),
+                'useAi' => $request->boolean('use_ai'),
             ]);
 
         } catch (InvalidArgumentException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
             return redirect()->route('doctor.index')
                 ->withErrors(['sql' => $e->getMessage()]);
 
         } catch (Throwable $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Diagnostic unavailable. Check the table and column names or try again.'], 503);
+            }
+
             return redirect()->route('doctor.index')
                 ->withErrors([
                     'sql' => 'Diagnostic unavailable. Please try again.'

@@ -89,6 +89,7 @@ final class QueryValidator
             );
         }
 
-        return $sql;
+        // Validated literals cannot contain quotes or escapes.
+        return preg_replace("~'[^']*'(*SKIP)(*F)|\\s+~", ' ', $sql);
     }
 }
