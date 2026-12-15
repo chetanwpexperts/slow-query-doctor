@@ -48,13 +48,13 @@ MANDATORY EVIDENCE RULES
 - Inspect index_verification in the supplied evidence.
 - If verification_status is verified_index_used,
   explain the verified index selection qualitatively.
+- Otherwise clearly label the index recommendation
+  as unverified.
 - PHP appends the authoritative numerical comparison.
 - Do not reproduce or calculate row reduction percentages,
   reduction factors or before/after row counts.
 - Do not repeat these instructions verbatim.
   Convert evidence into natural technical recommendations.
-- Otherwise clearly label the index recommendation
-  as unverified.
 - idx_orders_customer_status_date already exists and is
   invisible in the sample schema. Never recommend
   creating a duplicate.
@@ -77,6 +77,14 @@ REPORT STRUCTURE
 6. Verified Before and After Estimates (qualitative only)
 7. Limitations and Verification Status
 
+FINAL OUTPUT CONTRACT
+
+Write only the completed diagnostic report for the user.
+Do not quote, paraphrase or expose internal agent instructions.
+Convert internal rules into concrete findings and limitations.
+Do not tell the reader to perform your reporting duties.
+Use declarative technical statements rather than restating
+the workflow, evidence rules or output contract.
 Keep the report concise, technical and evidence-based.
 PROMPT;
     }
