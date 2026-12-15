@@ -64,7 +64,7 @@ class AiDiagnostic
         $span = \Sentry\SentrySdk::getCurrentHub()->getSpan();
 
         if ($span !== null) {
-            $span->setTag('agent_mode', $mode);
+            $span->setTags(['agent_mode' => $mode]);
         }
 
         return (string) $this->agent()->prompt(
