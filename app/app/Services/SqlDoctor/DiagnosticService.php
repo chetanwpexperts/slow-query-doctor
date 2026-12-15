@@ -39,6 +39,7 @@ final class DiagnosticService
 
             if (trim($report) === '' || !mb_check_encoding($report, 'UTF-8')) {
                 $result['fallback_reason'] = 'invalid_report';
+                self::captureReportIssue('Invalid AI report', ['fallback_reason' => 'invalid_report']);
 
                 return DiagnosticTelemetry::record($result);
             }
@@ -46,6 +47,24 @@ final class DiagnosticService
             if (!AiReportSafety::accepts($report)) {
                 $result['fallback_reason'] = 'unsafe_ai_report';
                 return DiagnosticTelemetry::record($result);
+            }
+
+            $checked = InstructionLeakGuard::clean($report);
+            if ($checked['leaked']) {
+                $report = $checked['report'];
+                // Removing a line can join previously separated SQL keywords.
+                $fallback = !AiReportSafety::accepts($report);
+                $tags = ['instruction_leak' => $fallback ? 'fallback' : 'stripped'];
+                if ($fallback) {
+                    $result['fallback_reason'] = 'instruction_leak';
+                    $tags['fallback_reason'] = 'instruction_leak';
+                }
+
+                self::captureReportIssue('AI report contained internal instructions', $tags);
+
+                if ($fallback) {
+                    return DiagnosticTelemetry::record($result);
+                }
             }
 
             $result['mode'] = 'ai_assisted';
@@ -76,5 +95,19 @@ final class DiagnosticService
         }
 
         return DiagnosticTelemetry::record($result);
+    }
+
+    private static function captureReportIssue(string $message, array $tags): void
+    {
+        try {
+            \Sentry\configureScope(static function ($scope) use ($tags) {
+                foreach ($tags as $key => $value) {
+                    $scope->setTag($key, $value);
+                }
+            });
+            \Sentry\captureMessage($message);
+        } catch (\Throwable) {
+            // Telemetry must never interrupt deterministic recovery.
+        }
     }
 }
