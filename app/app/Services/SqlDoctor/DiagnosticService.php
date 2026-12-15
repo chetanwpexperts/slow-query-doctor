@@ -27,7 +27,7 @@ final class DiagnosticService
         if (!$useAi) {
             $result['fallback_reason'] = 'ai_disabled';
 
-            return $result;
+            return DiagnosticTelemetry::record($result);
         }
 
         try {
@@ -40,12 +40,12 @@ final class DiagnosticService
             if (trim($report) === '' || !mb_check_encoding($report, 'UTF-8')) {
                 $result['fallback_reason'] = 'invalid_report';
 
-                return $result;
+                return DiagnosticTelemetry::record($result);
             }
 
             if (!AiReportSafety::accepts($report)) {
                 $result['fallback_reason'] = 'unsafe_ai_report';
-                return $result;
+                return DiagnosticTelemetry::record($result);
             }
 
             $result['mode'] = 'ai_assisted';
@@ -74,6 +74,6 @@ final class DiagnosticService
             $result['fallback_reason'] = 'ai_unavailable';
         }
 
-        return $result;
+        return DiagnosticTelemetry::record($result);
     }
 }
