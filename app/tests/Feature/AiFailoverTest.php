@@ -104,6 +104,57 @@ final class AiFailoverTest extends TestCase
         $this->assertSame('deterministic', $result['mode']);
     }
 
+    public static function reportIssues(): array
+    {
+        return [
+            'stripped' => ["MANDATORY EVIDENCE RULES\nFull table scan on orders.", 'stripped', null],
+            'fallback' => ['FINAL OUTPUT CONTRACT', 'fallback', 'instruction_leak'],
+            'unsafe after stripping' => ["DROP\nDIAGNOSTIC WORKFLOW\nTABLE orders", 'fallback', 'instruction_leak'],
+            'empty' => [' ', null, 'invalid_report'],
+            'bad encoding' => ["\xff", null, 'invalid_report'],
+        ];
+    }
+
+    #[DataProvider('reportIssues')]
+    public function test_report_issues_send_only_fixed_messages_and_tags(
+        string $report,
+        ?string $leak,
+        ?string $reason
+    ): void {
+        config(['sqldoctor.agent_mode' => 'v2']);
+        $this->mock(AiDiagnostic::class)->shouldReceive('analyze')->once()->andReturn($report);
+
+        $captured = [];
+        $client = $this->createMock(ClientInterface::class);
+        $client->expects($this->once())->method('captureMessage')
+            ->willReturnCallback(function ($message, $level, Scope $scope) use (&$captured) {
+                $captured = [$message, clone $scope];
+                return null;
+            });
+
+        $previous = SentrySdk::getCurrentHub();
+        SentrySdk::setCurrentHub(new Hub($client));
+        try {
+            $result = app(DiagnosticService::class)->analyze(self::SQL, true);
+        } finally {
+            SentrySdk::setCurrentHub($previous);
+        }
+
+        $this->assertSame($leak ? 'AI report contained internal instructions' : 'Invalid AI report', $captured[0]);
+        $tags = $captured[1]->applyToEvent(Event::createEvent())->getTags();
+        $this->assertSame($leak, $tags['instruction_leak'] ?? null);
+        $this->assertSame($reason, $tags['fallback_reason'] ?? null);
+        $this->assertSame($reason, $result['fallback_reason']);
+
+        if ($reason === null) {
+            $this->assertStringStartsWith("Full table scan on orders.\n\n---", $result['ai_report']);
+            $this->assertStringContainsString('Authoritative verification', $result['ai_report']);
+        } else {
+            $this->assertSame('deterministic', $result['mode']);
+            $this->assertNull($result['ai_report']);
+        }
+    }
+
     public function test_successful_ai_response(): void
     {
         $this->mock(AiDiagnostic::class)

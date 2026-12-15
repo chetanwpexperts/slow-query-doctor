@@ -11,6 +11,7 @@ final class DiagnosticTelemetry
         $allowedReasons = [
             'ai_disabled',
             'invalid_report',
+            'instruction_leak',
             'unsafe_ai_report',
             'provider_overloaded',
             'provider_connection_failed',
