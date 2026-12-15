@@ -1,0 +1,99 @@
+name: slow-query-doctor-demo
+services:
+  secrets:
+    image: php:8.3-cli-alpine
+    network_mode: none
+    volumes:
+      - reader:/reader
+      - admin:/admin
+    command:
+      - php
+      - -r
+      - |
+        foreach (['/reader/password', '/admin/password'] as $$path) {
+            if (!file_exists($$path)) file_put_contents($$path, bin2hex(random_bytes(32)));
+        }
+
+  mysql:
+    image: mysql:8.4
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/admin/password
+      MYSQL_ROOT_HOST: localhost
+    volumes:
+      - database:/var/lib/mysql
+      - admin:/run/admin:ro
+      - reader:/run/doctor:ro
+      - ./demo/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./demo/reader.sh:/docker-entrypoint-initdb.d/02-reader.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$(cat /run/doctor/password) mysql --protocol=TCP -h127.0.0.1 -udoctor -e 'SELECT id FROM sqldoctor.orders LIMIT 1'"]
+      interval: 4s
+      timeout: 4s
+      retries: 45
+
+  php:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://127.0.0.1:${DEMO_PORT:-8080}
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      LOG_CHANNEL: stderr
+      DB_SOCKET: ""
+      DOCTOR_DB_HOST: mysql
+      DOCTOR_DB_USERNAME: doctor
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gemini-3.5-flash-lite}
+      SENTRY_LARAVEL_DSN: ${SENTRY_LARAVEL_DSN:-}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0}
+    volumes:
+      - ./app/app:/app/app:ro
+      - ./app/bootstrap:/app/bootstrap:ro
+      - ./app/config:/app/config:ro
+      - ./app/database:/app/database:ro
+      - ./app/public:/app/public:ro
+      - ./app/resources:/app/resources:ro
+      - ./app/routes:/app/routes:ro
+      - ./app/tests:/app/tests:ro
+      - ./app/artisan:/app/artisan:ro
+      - ./app/composer.json:/app/composer.json:ro
+      - ./app/composer.lock:/app/composer.lock:ro
+      - ./app/phpunit.xml:/app/phpunit.xml:ro
+      - ./demo/start.sh:/start.sh:ro
+      - reader:/run/doctor:ro
+      - dependencies:/app/vendor
+      - storage:/app/storage
+      - cache:/app/bootstrap/cache
+    command: ["sh", "/start.sh"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1',9000) ? 0 : 1);"]
+      interval: 5s
+      timeout: 4s
+      retries: 90
+
+  nginx:
+    image: nginx:stable-alpine
+    depends_on:
+      php:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8080}:8080"
+    volumes:
+      - ./app/public:/app/public:ro
+      - ./demo/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  database:
+  admin:
+  reader:
+  storage:
+  dependencies:
+  cache:

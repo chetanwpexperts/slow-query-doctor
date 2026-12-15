@@ -1,0 +1,2 @@
+demo/*.sh text eol=lf
+demo/*.sql text eol=lf

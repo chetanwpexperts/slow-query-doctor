@@ -10,6 +10,10 @@ class AiDiagnostic
 {
     public function analyze(string $sql): string
     {
+        if (!config('ai.providers.gemini.key')) {
+            throw new \LogicException('Gemini is not configured.');
+        }
+
         $agent = new SlowQueryDoctor();
 
         return (string) $agent->prompt(

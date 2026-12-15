@@ -51,6 +51,9 @@ final class DiagnosticService
 
         } catch (InvalidApiKeyException $e) {
             $result['fallback_reason'] = 'provider_configuration_error';
+        } catch (\Throwable) {
+            // Keep the independent plan available even for unexpected SDK failures.
+            $result['fallback_reason'] = 'ai_unavailable';
         }
 
         return $result;

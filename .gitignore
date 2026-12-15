@@ -39,3 +39,4 @@ app/bootstrap/cache/*.php
 
 # Private SSH credentials
 /.ssh/
+!demo/schema.sql

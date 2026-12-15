@@ -34,8 +34,8 @@ return [
 
         'doctor' => [
             'driver' => 'mysql',
-            'host' => 'localhost',
-            'port' => '3306',
+            'host' => env('DOCTOR_DB_HOST', 'localhost'),
+            'port' => env('DOCTOR_DB_PORT', '3306'),
             'database' => 'sqldoctor',
             'username' => env('DOCTOR_DB_USERNAME'),
             'password' => env('DOCTOR_DB_PASSWORD'),

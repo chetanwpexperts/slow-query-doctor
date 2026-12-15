@@ -19,20 +19,10 @@ final class DiagnosticFallback
             'query' => $sql,
             'execution_plan' => $plan,
             'diagnostic_rules' => $rules,
-            'index_verification' => [
-                'verification_status' => 'not_verified',
-            ],
+            'index_verification' => app(IndexComparison::class)->forQuery($sql),
             'actual_execution_time_measured' => false,
             'database_modified' => false,
         ];
-
-        $demo = "SELECT * FROM orders WHERE customer_id = 100 "
-            . "AND status = 'completed' ORDER BY order_date DESC";
-
-        if ($sql === $demo) {
-            $result['index_verification'] =
-                app(IndexComparison::class)->compare();
-        }
 
         return $result;
     }

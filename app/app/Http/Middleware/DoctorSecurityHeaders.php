@@ -24,8 +24,8 @@ final class DoctorSecurityHeaders
             'X-Robots-Tag' => 'noindex, nofollow',
             'Content-Security-Policy' =>
                 "default-src 'self'; "
-                . "script-src 'none'; "
-                . "style-src 'self' 'unsafe-inline'; "
+                . "script-src 'self'; "
+                . "style-src 'self'; connect-src 'self'; "
                 . "img-src 'self' data:; "
                 . "object-src 'none'; "
                 . "frame-ancestors 'none'; "
