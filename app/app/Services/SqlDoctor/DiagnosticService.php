@@ -43,6 +43,11 @@ final class DiagnosticService
                 return $result;
             }
 
+            if (!AiReportSafety::accepts($report)) {
+                $result['fallback_reason'] = 'unsafe_ai_report';
+                return $result;
+            }
+
             $result['mode'] = 'ai_assisted';
             $result['ai_generated'] = true;
             $result['ai_report'] =
