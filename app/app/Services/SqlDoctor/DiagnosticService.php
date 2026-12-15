@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\SqlDoctor;
+
+use Laravel\Ai\Exceptions\ProviderOverloadedException;
+use Laravel\Ai\Exceptions\ProviderConnectionException;
+use Laravel\Ai\Exceptions\RateLimitedException;
+use Laravel\Ai\Exceptions\InsufficientCreditsException;
+use Laravel\Ai\Exceptions\InvalidApiKeyException;
+use Illuminate\Http\Client\ConnectionException;
+
+final class DiagnosticService
+{
+    public function analyze(
+        string $sql,
+        bool $useAi = true
+    ): array {
+        $sql = app(QueryValidator::class)->validate($sql);
+
+        $result = app(DiagnosticFallback::class)->analyze($sql);
+
+        $result['ai_report'] = null;
+        $result['fallback_reason'] = null;
+
+        if (!$useAi) {
+            $result['fallback_reason'] = 'ai_disabled';
+
+            return $result;
+        }
+
+        try {
+            $report = app(AiDiagnostic::class)->analyze($sql);
+
+            $result['mode'] = 'ai_assisted';
+            $result['ai_generated'] = true;
+            $result['ai_report'] = $report;
+
+        } catch (ProviderOverloadedException $e) {
+            $result['fallback_reason'] = 'provider_overloaded';
+
+        } catch (ProviderConnectionException|ConnectionException $e) {
+            $result['fallback_reason'] = 'provider_connection_failed';
+
+        } catch (RateLimitedException $e) {
+            $result['fallback_reason'] = 'provider_rate_limited';
+
+        } catch (InsufficientCreditsException $e) {
+            $result['fallback_reason'] = 'provider_credits_exhausted';
+
+        } catch (InvalidApiKeyException $e) {
+            $result['fallback_reason'] = 'provider_configuration_error';
+        }
+
+        return $result;
+    }
+}

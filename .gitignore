@@ -1,0 +1,41 @@
+.db-credentials
+.composer/
+**/.env
+**/.env.*
+!**/.env.example
+**/vendor/
+**/node_modules/
+
+# Credentials and private configuration
+**/auth.json
+**/*.pem
+**/*.key
+**/*.p12
+**/*.sql
+**/*.sqlite
+**/*.sqlite3
+
+# Deployment runtime files
+deploy/acme/
+deploy/*.log
+deploy/*.backup
+deploy/*.bak
+
+# Laravel runtime files
+app/storage/logs/*
+app/storage/framework/cache/data/*
+app/storage/framework/sessions/*
+app/storage/framework/views/*
+app/storage/framework/testing/*
+app/storage/app/private/*
+app/storage/app/public/*
+app/bootstrap/cache/*.php
+
+# Local development artifacts
+**/.DS_Store
+**/coverage/
+**/.phpunit.cache/
+**/.phpunit.result.cache
+
+# Private SSH credentials
+/.ssh/
